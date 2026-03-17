@@ -1,0 +1,90 @@
+2. 
+
+create table countries(
+    id int auto_increment primary key,
+    entity varchar(100),
+    code varchar(10)
+);
+
+create table infectious_stats (
+	id int auto_increment primary key,
+    country_id int,
+    year int,
+    number_yaws float,
+    polio_cases float,
+    cases_guinea_worm float,
+    number_rabies float,
+    number_malaria float,
+    number_hiv float,
+    number_tuberculosis float,
+    number_smallpox float,
+    number_cholera_cases float,
+    foreign key (country_id) references countries(id)
+);
+
+insert into countries (entity, code)
+select distinct Entity, Code
+from infectious_cases;
+
+insert into infectious_stats (
+    country_id,
+    year,
+    number_yaws,
+    polio_cases,
+    cases_guinea_worm,
+    number_rabies,
+    number_malaria,
+    number_hiv,
+    number_tuberculosis,
+    number_smallpox,
+    number_cholera_cases
+)
+select 
+    c.id,
+    ic.Year,
+    nullif(ic.Number_yaws, ''),
+    nullif(ic.polio_cases, ''),
+    nullif(ic.cases_guinea_worm, ''),
+    nullif(ic.Number_rabies, ''),
+    nullif(ic.Number_malaria, ''),
+    nullif(ic.Number_hiv, ''),
+    nullif(ic.Number_tuberculosis, ''),
+    nullif(ic.Number_smallpox, ''),
+    nullif(ic.Number_cholera_cases, '')
+
+from infectious_cases ic
+join countries c 
+    on ic.Entity = c.entity and ic.Code = c.code;
+
+
+3.
+
+select c.entity, avg(ist.number_rabies) as Average, min(ist.number_rabies) as Min, 
+max(ist.number_rabies) as Max, sum(ist.number_rabies) as Sum
+from infectious_stats as ist
+left join countries as c on ist.country_id = c.id
+group by c.entity
+order by Average desc
+limit 10;
+
+4.
+
+select id,
+makedate(year,1) as year_date,
+curdate() as now,
+(year(curdate()) - year) as year_dif
+from infectious_stats;
+
+5.
+
+create function CalculateYearDifference(input_year int)
+returns int
+deterministic
+no sql
+begin
+	declare result int;
+    set result = year(now()) - input_year;
+    return result;
+end //
+
+delimiter ;
